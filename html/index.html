@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>แพร Troll Management</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <!-- =========================================================
+         PERSISTENT OVERLAYS (BLINDFOLD, PICKER HUD, CONTROL HUD, TOAST)
+         ========================================================= -->
+    <div id="blindfold-overlay" class="blindfold-overlay hidden">
+        <div class="blindfold-inner">
+            <div class="blindfold-icon">
+                <svg viewBox="0 0 64 32" width="110" height="55" fill="none">
+                    <path d="M4 10C4 6 12 4 32 4C52 4 60 6 60 10V20C60 25 50 28 38 26L32 22L26 26C14 28 4 25 4 20V10Z" fill="#14171e" stroke="#0095ff" stroke-width="2.2"/>
+                    <path d="M12 14C16 17 22 17 26 14" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M38 14C42 17 48 17 52 14" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <div class="blindfold-title">BLINDFOLDED</div>
+            <div class="blindfold-sub">คุณถูกปิดตาอยู่ — มองไม่เห็นอะไรเลย</div>
+        </div>
+    </div>
+
+    <div id="picker-hud" class="picker-hud hidden">
+        <span class="hud-pulse"></span>
+        <div>
+            <div class="hud-title">โหมดเลือกรถด้วยเมาส์ (Auto-Select)</div>
+            <div class="hud-sub">เลื่อนเมาส์ไปชี้ที่รถคันที่ต้องการเพื่อเลือกอัตโนมัติ • คลิกขวา / ESC เพื่อยกเลิก</div>
+        </div>
+    </div>
+
+    <div id="control-hud" class="control-hud hidden">
+        <div class="ch-left">
+            <span class="hud-pulse"></span>
+            <div>
+                <div class="ch-title" id="ch-title">POSSESS MODE</div>
+                <div class="ch-sub" id="ch-sub">กำลังควบคุมเป้าหมาย</div>
+            </div>
+        </div>
+        <div class="ch-keys">
+            <span class="kcap">WASD</span> ควบคุม
+            <span class="kcap">SHIFT</span> เร่ง
+            <span class="kcap">SPACE</span> กระโดด/เบรก
+            <span class="kcap">BACKSPACE</span> ออก
+        </div>
+    </div>
+
+    <div id="troll-toast" class="troll-toast hidden">
+        <div class="toast-logo">พ</div>
+        <div class="toast-body">
+            <div class="toast-pill" id="toast-title">แพร</div>
+            <div class="toast-msg" id="toast-msg"></div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MAIN TROLL WINDOW
+         ========================================================= -->
+    <div id="troll-overlay" class="troll-overlay hidden">
+        <div class="troll-window">
+            <!-- Header -->
+            <header class="top-header">
+                <div class="brand">
+                    <div class="brand-logo"><span>พ</span></div>
+                    <div class="brand-text-wrap">
+                        <h1 class="brand-title">แพร</h1>
+                        <span class="brand-online">Online: <b id="online-count">0</b></span>
+                    </div>
+                </div>
+
+                <nav class="mode-tabs">
+                    <button class="mode-tab active" data-tab="player">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        <span>แกล้งผู้เล่น</span>
+                    </button>
+                    <button class="mode-tab" data-tab="vehicle">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/><circle cx="6.5" cy="16.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>
+                        <span>แกล้งรถ</span>
+                    </button>
+                </nav>
+
+                <div class="header-actions">
+                    <button class="icon-circle-btn" id="btn-refresh" title="รีเฟรชข้อมูล">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    </button>
+                    <button class="close-circle-btn" id="btn-close-menu" title="ปิดเมนู (ESC)">✕</button>
+                </div>
+            </header>
+
+            <!-- Content Area -->
+            <main class="content-area">
+                <!-- ==================== TAB 1: PLAYER TROLL ==================== -->
+                <section class="tab-pane active" id="tab-player">
+                    <div class="player-layout">
+                        <!-- Left: Player List -->
+                        <aside class="player-sidebar">
+                            <div class="search-box">
+                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                <input type="text" id="player-search" placeholder="ค้นหา ID หรือชื่อผู้เล่น..." />
+                            </div>
+                            <div class="player-list" id="player-list"></div>
+                        </aside>
+
+                        <!-- Right: Troll Controls -->
+                        <div class="troll-workspace">
+                            <div id="no-player-selected" class="empty-state">
+                                <div class="empty-icon">🎭</div>
+                                <h3>เลือกผู้เล่นทางด้านซ้ายก่อน</h3>
+                                <p>เมื่อเลือกผู้เล่นแล้ว คุณสามารถใช้ฟังก์ชันแกล้ง สิงร่าง ปิดตา หรือเปลี่ยนร่างได้ทันที</p>
+                            </div>
+
+                            <div id="player-controls" class="player-controls hidden">
+                                <!-- Target Banner -->
+                                <div class="target-banner">
+                                    <div class="target-info">
+                                        <div class="target-avatar" id="sel-avatar">P</div>
+                                        <div>
+                                            <div class="target-name">
+                                                <span id="sel-name">Player</span>
+                                                <span class="id-badge" id="sel-id">ID 0</span>
+                                            </div>
+                                            <div class="target-meta" id="sel-meta">Ping: 0 ms</div>
+                                        </div>
+                                    </div>
+                                    <div class="target-banner-actions">
+                                        <button class="btn-outline hidden" id="btn-pick-target-veh">เลือกรถของคนนี้</button>
+                                        <button class="btn-danger-soft" id="btn-clear-player-trolls">ล้างการแกล้งทั้งหมด</button>
+                                    </div>
+                                </div>
+
+                                <!-- Core & Toggle Trolls -->
+                                <div class="section-heading">ฟังก์ชันแกล้งหลัก & สิงร่าง (เปิด/ปิด)</div>
+                                <div class="toggles-grid" id="player-toggles-grid">
+                                    <div class="troll-card" data-key="blindfold">
+                                        <div class="tc-top">
+                                            <span class="tc-title">ปิดตาผู้เล่น</span>
+                                            <div class="toggle-switch"></div>
+                                        </div>
+                                        <div class="tc-desc">หน้าจอดำสนิท + ใส่ผ้าปิดตาบนตัวละคร</div>
+                                    </div>
+                                    <div class="troll-card" data-key="upside_down">
+                                        <div class="tc-top">
+                                            <span class="tc-title">กล้องกลับหัว</span>
+                                            <div class="toggle-switch"></div>
+                                        </div>
+                                        <div class="tc-desc">กลับหัวมุมกล้องของเป้าหมาย 180 องศา</div>
+                                    </div>
+                                    <div class="troll-card" data-key="one_punch">
+                                        <div class="tc-top">
+                                            <span class="tc-title">หมัดเดียวตาย</span>
+                                            <div class="toggle-switch"></div>
+                                        </div>
+                                        <div class="tc-desc">ต่อยทีเดียวล้มตาย (One-Punch)</div>
+                                    </div>
+                                    <div class="troll-card" data-key="explosive_punch">
+                                        <div class="tc-top">
+                                            <span class="tc-title">หมัดระเบิด</span>
+                                            <div class="toggle-switch"></div>
+                                        </div>
+                                        <div class="tc-desc">ทุกหมัดที่ต่อยจะเกิดแรงระเบิด</div>
+                                    </div>
+                                    <div class="troll-card" data-key="possessed">
+                                        <div class="tc-top">
+                                            <span class="tc-title">สิงร่าง (พูดได้)</span>
+                                            <div class="toggle-switch"></div>
+                                        </div>
+                                        <div class="tc-desc">คุมตัวละครเป้าหมาย เป้าหมายพูดได้แต่ขยับไม่ได้</div>
+                                    </div>
+                                    <div class="troll-card" data-key="invert_controls">
+                                        <div class="tc-top">
+                                            <span class="tc-title">สลับปุ่มเดิน</span>
+                                            <div class="toggle-switch"></div>
+                                        </div>
+                                        <div class="tc-desc">สลับทิศทาง W↔S และ A↔D ทั้งเดินและขับรถ</div>
+                                    </div>
+                                    <div class="troll-card" data-key="drunk">
+                                        <div class="tc-top">
+                                            <span class="tc-title">เมาหนักภาพส่าย</span>
+                                            <div class="toggle-switch"></div>
+                                        </div>
+                                        <div class="tc-desc">เดินเซ ภาพเบลอ กล้องส่ายไปมา</div>
+                                    </div>
+                                    <div class="troll-card" data-key="ragdoll">
+                                        <div class="tc-top">
+                                            <span class="tc-title">ล้มกลิ้งไม่หยุด</span>
+                                            <div class="toggle-switch"></div>
+                                        </div>
+                                        <div class="tc-desc">ตัวอ่อนล้มกลิ้งกับพื้นตลอดเวลา</div>
+                                    </div>
+                                    <div class="troll-card" data-key="force_dance">
+                                        <div class="tc-top">
+                                            <span class="tc-title">บังคับเต้นไม่หยุด</span>
+                                            <div class="toggle-switch"></div>
+                                        </div>
+                                        <div class="tc-desc">เต้นกลางวง ยกเลิกไม่ได้ เดินไม่ได้</div>
+                                    </div>
+                                    <div class="troll-card" data-key="screen_trip">
+                                        <div class="tc-top">
+                                            <span class="tc-title">หน้าจอหลอน LSD</span>
+                                            <div class="toggle-switch"></div>
+                                        </div>
+                                        <div class="tc-desc">เอฟเฟกต์สีเพี้ยนมึนหัวระดับสูงสุด</div>
+                                    </div>
+                                </div>
+
+                                <!-- Morph / Model Swap -->
+                                <div class="section-heading">
+                                    <span>เปลี่ยนร่างเป็นโมเดลต่างๆ (Morph)</span>
+                                    <button class="btn-green-sm" id="btn-restore-morph">คืนร่างเดิม (Restore)</button>
+                                </div>
+                                <div class="morph-panel">
+                                    <div class="morph-toolbar">
+                                        <div class="morph-filters">
+                                            <button class="chip-btn active" data-cat="all">ทั้งหมด</button>
+                                            <button class="chip-btn" data-cat="animal">สัตว์</button>
+                                            <button class="chip-btn" data-cat="funny">ตัวละครแปลก</button>
+                                        </div>
+                                        <div class="custom-morph-box">
+                                            <input type="text" id="custom-morph-input" placeholder="พิมพ์ชื่อโมเดลเอง เช่น a_c_sharktiger" />
+                                            <button class="btn-primary-sm" id="btn-custom-morph">เปลี่ยนร่าง</button>
+                                        </div>
+                                    </div>
+                                    <div class="morph-grid" id="morph-grid"></div>
+                                </div>
+
+                                <!-- Instant Actions -->
+                                <div class="section-heading">แกล้งแบบทันที (Instant Actions)</div>
+                                <div class="actions-grid">
+                                    <button class="action-btn" data-act="fire">🔥 จุดไฟเผาตัว</button>
+                                    <button class="action-btn" data-act="lightning">⚡ ฟ้าผ่าใส่หัว</button>
+                                    <button class="action-btn" data-act="launch">🚀 ดีดขึ้นฟ้า</button>
+                                    <button class="action-btn" data-act="slap">👋 ตบปลิวกระเด็น</button>
+                                    <button class="action-btn" data-act="cage">⛓️ เสกกรงขัง</button>
+                                    <button class="action-btn" data-act="remove_cage">🔓 ลบกรงขัง</button>
+                                    <button class="action-btn" data-act="spawn_attacker">🤡 เสกตัวตลกไล่ตี</button>
+                                    <button class="action-btn" data-act="strip">🩲 ถอดเสื้อเหลือ กกน.</button>
+                                    <button class="action-btn" data-act="sound" data-sound="wasted">🔊 เสียง Wasted</button>
+                                    <button class="action-btn" data-act="sound" data-sound="explosion">💥 เสียงนับถอยหลังระเบิด</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== TAB 2: VEHICLE TROLL ==================== -->
+                <section class="tab-pane" id="tab-vehicle">
+                    <!-- Vehicle Selector Header -->
+                    <div class="veh-target-card">
+                        <div class="veh-target-left">
+                            <div class="veh-icon-box">🚗</div>
+                            <div>
+                                <div class="veh-model-title" id="veh-model-label">ยังไม่ได้เลือกรถเป้าหมาย</div>
+                                <div class="veh-sub-meta" id="veh-meta-label">กดปุ่ม "ชี้เมาส์เลือกรถ" แล้วเลื่อนเมาส์ไปชี้ที่รถคันนั้น ระบบจะเลือกให้อัตโนมัติ</div>
+                            </div>
+                        </div>
+                        <div class="veh-target-actions">
+                            <button class="btn-primary" id="btn-pick-vehicle">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
+                                <span>ชี้เมาส์เลือกรถ</span>
+                            </button>
+                            <button class="btn-danger-soft" id="btn-clear-veh-trolls">ล้างแกล้งรถ</button>
+                        </div>
+                    </div>
+
+                    <div id="veh-controls-wrap" class="veh-controls-wrap disabled-panel">
+                        <!-- Vehicle Toggles -->
+                        <div class="section-heading">ฟังก์ชันแกล้งรถ (เปิด/ปิด)</div>
+                        <div class="toggles-grid" id="veh-toggles-grid">
+                            <div class="troll-card" data-vkey="jump">
+                                <div class="tc-top">
+                                    <span class="tc-title">รถกระโดดได้</span>
+                                    <div class="toggle-switch"></div>
+                                </div>
+                                <div class="tc-desc">กด SPACEBAR ในรถเพื่อกระโดดลอยตัว</div>
+                            </div>
+                            <div class="troll-card" data-vkey="rocket">
+                                <div class="tc-top">
+                                    <span class="tc-title">จรวดติดท้ายรถ</span>
+                                    <div class="toggle-switch"></div>
+                                </div>
+                                <div class="tc-desc">กด SHIFT ค้างเพื่อจุดจรวดพุ่งทะยาน</div>
+                            </div>
+                            <div class="troll-card" data-vkey="dash">
+                                <div class="tc-top">
+                                    <span class="tc-title">พุ่งความเร็วสูง</span>
+                                    <div class="toggle-switch"></div>
+                                </div>
+                                <div class="tc-desc">กด E เพื่อพุ่งไปข้างหน้าอย่างแรง</div>
+                            </div>
+                            <div class="troll-card" data-vkey="lock_doors">
+                                <div class="tc-top">
+                                    <span class="tc-title">ล็อคประตูขังในรถ</span>
+                                    <div class="toggle-switch"></div>
+                                </div>
+                                <div class="tc-desc">ห้ามผู้เล่นเปิดประตูลงจากรถเด็ดขาด</div>
+                            </div>
+                            <div class="troll-card" data-vkey="no_brakes">
+                                <div class="tc-top">
+                                    <span class="tc-title">เบรกหาย</span>
+                                    <div class="toggle-switch"></div>
+                                </div>
+                                <div class="tc-desc">ตัดระบบเบรกและเบรกมือทั้งหมด</div>
+                            </div>
+                            <div class="troll-card" data-vkey="spin">
+                                <div class="tc-top">
+                                    <span class="tc-title">หมุนรถติ้ว (Beyblade)</span>
+                                    <div class="toggle-switch"></div>
+                                </div>
+                                <div class="tc-desc">รถหมุนควงสว่านควบคุมไม่ได้</div>
+                            </div>
+                            <div class="troll-card" data-vkey="low_gravity">
+                                <div class="tc-top">
+                                    <span class="tc-title">รถลอย (Low Gravity)</span>
+                                    <div class="toggle-switch"></div>
+                                </div>
+                                <div class="tc-desc">ลดแรงโน้มถ่วง รถลอยละลิ่วเหมือนอยู่ดวงจันทร์</div>
+                            </div>
+                            <div class="troll-card" data-vkey="rainbow">
+                                <div class="tc-top">
+                                    <span class="tc-title">สีรถรุ้ง RGB</span>
+                                    <div class="toggle-switch"></div>
+                                </div>
+                                <div class="tc-desc">เปลี่ยนสีรถวนลูปสีรุ้งตลอดเวลา</div>
+                            </div>
+                            <div class="troll-card" data-vkey="horn_spam">
+                                <div class="tc-top">
+                                    <span class="tc-title">แตร & ไซเรนรัวๆ</span>
+                                    <div class="toggle-switch"></div>
+                                </div>
+                                <div class="tc-desc">บีบแตรและเปิดสัญญาณกันขโมยดังไม่หยุด</div>
+                            </div>
+                        </div>
+
+                        <!-- NPC Driver & Remote Control -->
+                        <div class="veh-special-row">
+                            <div class="special-card">
+                                <div class="sc-header">
+                                    <div>
+                                        <div class="sc-title">ให้ NPC ขับรถให้ (ห้ามผู้เล่นลงรถ)</div>
+                                        <div class="sc-desc">ไม่เลือกจุดหมาย = ขับวนรอบเมืองหยุดได้ | เลือกจุดหมาย = ถึงแล้วดีดผู้เล่นลงรถ</div>
+                                    </div>
+                                    <span class="status-pill" id="npc-drive-badge">ปิดอยู่</span>
+                                </div>
+                                <div class="sc-controls">
+                                    <select id="npc-dest-select" class="input-field"></select>
+                                    <button class="btn-primary" id="btn-npc-start">เริ่มให้ NPC ขับ</button>
+                                    <button class="btn-danger-soft hidden" id="btn-npc-stop">หยุด NPC ขับ</button>
+                                </div>
+                            </div>
+
+                            <div class="special-card">
+                                <div class="sc-header">
+                                    <div>
+                                        <div class="sc-title">แอดมินคุมรถเอง (Remote Control)</div>
+                                        <div class="sc-desc">แอดมินจะเห็นมุมมองคนขับปกติและบังคับรถคันนี้แทนผู้เล่น</div>
+                                    </div>
+                                    <span class="status-pill" id="remote-drive-badge">ปิดอยู่</span>
+                                </div>
+                                <div class="sc-controls">
+                                    <button class="btn-primary w-full" id="btn-remote-drive">เข้าสู่โหมดคุมรถคันนี้</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Vehicle Instant Actions -->
+                        <div class="section-heading">คำสั่งแกล้งรถทันที (Instant Actions)</div>
+                        <div class="actions-grid">
+                            <button class="action-btn" data-vact="pop_tires">🛞 ยางแตก 4 ล้อ</button>
+                            <button class="action-btn" data-vact="launch_veh">🚀 ดีดรถขึ้นฟ้า</button>
+                            <button class="action-btn" data-vact="eject_all">💨 ดีดคนในรถออกหมด</button>
+                            <button class="action-btn" data-vact="kill_engine">💥 ดับ / พังเครื่องยนต์</button>
+                            <button class="action-btn" data-vact="pop_doors">🚪 ปลดประตูหลุดทุกบาน</button>
+                            <button class="action-btn btn-action-green" data-vact="repair_veh">🔧 ซ่อมรถให้กลับมาดี</button>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
